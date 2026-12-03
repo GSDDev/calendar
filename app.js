@@ -1,0 +1,177 @@
+// Estado global de la aplicación
+let calendarData = { semana: [] };
+
+// Referencias DOM
+const calendarGrid = document.getElementById('calendarGrid');
+const completedCountEl = document.getElementById('completedCount');
+const pendingCountEl = document.getElementById('pendingCount');
+const progressPercentEl = document.getElementById('progressPercent');
+const progressBarEl = document.getElementById('progressBar');
+const refreshBtn = document.getElementById('refreshBtn');
+const toastContainer = document.getElementById('toastContainer');
+
+// Referencias de panadería/panes para las tareas o estados (Panes del mundo y tipos)
+const breadTypes = [
+    { icon: '🥖', name: 'Baguette', desc: 'Crujiente y dorada' },
+    { icon: '🍞', name: 'Hogaza de Masa Madre', desc: 'Fermentación lenta' },
+    { icon: '🥐', name: 'Croissant de Mantequilla', desc: 'Hojaldre tierno' },
+    { icon: '🥨', name: 'Pretzel Salado', desc: 'Estilo tradicional' },
+    { icon: '🥯', name: 'Bagel Rústico', desc: 'Consistente y sabroso' },
+    { icon: '🍞', name: 'Pan de Centeno', desc: 'Nutritivo y denso' },
+    { icon: '🥖', name: 'Ciabatta Italiana', desc: 'Alveolado perfecto' }
+];
+
+// Cargar datos JSON
+async function loadCalendarData() {
+    try {
+        const response = await fetch('data.json');
+        if (!response.ok) throw new Error('No se pudo cargar el archivo data.json');
+        calendarData = await response.json();
+        renderCalendar();
+        updateStats();
+        showToast('¡Calendario y panadería cargados con éxito!', 'success');
+    } catch (error) {
+        console.error('Error cargando datos:', error);
+        showToast('Error al cargar data.json', 'error');
+    }
+}
+
+// Renderizar calendario dinámico
+function renderCalendar() {
+    calendarGrid.innerHTML = '';
+
+    calendarData.semana.forEach((diaObj, index) => {
+        const bread = breadTypes[index % breadTypes.length];
+        const card = document.createElement('div');
+        card.className = `day-card ${index === 0 ? 'today' : ''}`;
+
+        // Contar tareas completadas en este día
+        const completedTasks = diaObj.tareas.filter(t => t.completada).length;
+        const totalTasks = diaObj.tareas.length;
+
+        card.innerHTML = `
+            <div class="day-header">
+                <div>
+                    <h2 class="day-title">${diaObj.dia}</h2>
+                    <span class="day-date">${diaObj.fecha}</span>
+                </div>
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
+                    <span class="day-badge" title="${bread.desc}">${bread.icon} ${bread.name}</span>
+                    <span style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono);">${completedTasks}/${totalTasks}</span>
+                </div>
+            </div>
+            <div class="tasks-list" id="taskList-${index}">
+                ${diaObj.tareas.length === 0 ? `
+                    <div class="empty-tasks">
+                        <span>Sin tareas programadas</span>
+                    </div>
+                ` : ''}
+            </div>
+        `;
+
+        const taskListEl = card.querySelector(`#taskList-${index}`);
+        
+        diaObj.tareas.forEach(tarea => {
+            const taskItem = document.createElement('div');
+            taskItem.className = `task-item ${tarea.completada ? 'completed' : ''}`;
+            taskItem.dataset.id = tarea.id;
+
+            taskItem.innerHTML = `
+                <div class="task-checkbox">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                </div>
+                <div class="task-content">
+                    <span class="task-name">${tarea.nombre}</span>
+                    <div class="task-meta">
+                        <span class="task-time">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                            ${tarea.hora}
+                        </span>
+                    </div>
+                </div>
+            `;
+
+            taskItem.addEventListener('click', () => toggleTask(tarea.id));
+            taskListEl.appendChild(taskItem);
+        });
+
+        calendarGrid.appendChild(card);
+    });
+}
+
+// Marcar / desmarcar tarea
+function toggleTask(taskId) {
+    let tareaEncontrada = null;
+    
+    calendarData.semana.forEach(dia => {
+        dia.tareas.forEach(tarea => {
+            if (tarea.id === taskId) {
+                tarea.completada = !tarea.completada;
+                tareaEncontrada = tarea;
+            }
+        });
+    });
+
+    if (tareaEncontrada) {
+        renderCalendar();
+        updateStats();
+        const estadoStr = tareaEncontrada.completada ? 'completada 🥖' : 'pendiente';
+        showToast(`Tarea "${tareaEncontrada.nombre}" marcada como ${estadoStr}`, 'success');
+    }
+}
+
+// Actualizar estadísticas globales
+function updateStats() {
+    let total = 0;
+    let completed = 0;
+
+    calendarData.semana.forEach(dia => {
+        dia.tareas.forEach(tarea => {
+            total++;
+            if (tarea.completada) completed++;
+        });
+    });
+
+    const pending = total - completed;
+    const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+    completedCountEl.textContent = completed;
+    pendingCountEl.textContent = pending;
+    progressPercentEl.textContent = `${percent}%`;
+    progressBarEl.style.width = `${percent}%`;
+}
+
+// Mostrar notificación Toast
+function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.innerHTML = `
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+        <span>${message}</span>
+    `;
+
+    toastContainer.appendChild(toast);
+
+    setTimeout(() => {
+        toast.style.animation = 'toastOut 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards';
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}
+
+// Botón de actualización
+refreshBtn.addEventListener('click', () => {
+    loadCalendarData();
+});
+
+// Inicializar al cargar la página
+document.addEventListener('DOMContentLoaded', () => {
+    loadCalendarData();
+});

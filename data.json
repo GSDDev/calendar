@@ -1,0 +1,208 @@
+{
+  "semana": [
+    {
+      "dia": "Lunes",
+      "fecha": "2024-12-02",
+      "tareas": [
+        {
+          "id": 1,
+          "nombre": "Reunión de planificación semanal",
+          "hora": "09:00",
+          "completada": false
+        },
+        {
+          "id": 2,
+          "nombre": "Revisión de código del equipo",
+          "hora": "11:30",
+          "completada": false
+        },
+        {
+          "id": 3,
+          "nombre": "Almuerzo con cliente",
+          "hora": "13:00",
+          "completada": true
+        },
+        {
+          "id": 4,
+          "nombre": "Actualizar documentación del proyecto",
+          "hora": "15:00",
+          "completada": false
+        },
+        {
+          "id": 5,
+          "nombre": "Llamada con proveedores",
+          "hora": "17:00",
+          "completada": false
+        }
+      ]
+    },
+    {
+      "dia": "Martes",
+      "fecha": "2024-12-03",
+      "tareas": [
+        {
+          "id": 6,
+          "nombre": "Standup diario",
+          "hora": "09:00",
+          "completada": true
+        },
+        {
+          "id": 7,
+          "nombre": "Desarrollo de nueva funcionalidad",
+          "hora": "10:00",
+          "completada": false
+        },
+        {
+          "id": 8,
+          "nombre": "Code review pull request #42",
+          "hora": "14:00",
+          "completada": false
+        },
+        {
+          "id": 9,
+          "nombre": "Testing de la API",
+          "hora": "16:00",
+          "completada": false
+        }
+      ]
+    },
+    {
+      "dia": "Miércoles",
+      "fecha": "2024-12-04",
+      "tareas": [
+        {
+          "id": 10,
+          "nombre": "Workshop de arquitectura",
+          "hora": "09:30",
+          "completada": false
+        },
+        {
+          "id": 11,
+          "nombre": "Diseño de base de datos",
+          "hora": "11:00",
+          "completada": false
+        },
+        {
+          "id": 12,
+          "nombre": "Almuerzo team building",
+          "hora": "13:30",
+          "completada": true
+        },
+        {
+          "id": 13,
+          "nombre": "Refactorizar módulo de autenticación",
+          "hora": "15:00",
+          "completada": false
+        }
+      ]
+    },
+    {
+      "dia": "Jueves",
+      "fecha": "2024-12-05",
+      "tareas": [
+        {
+          "id": 14,
+          "nombre": "Sprint planning",
+          "hora": "09:00",
+          "completada": false
+        },
+        {
+          "id": 15,
+          "nombre": "Entrevista candidato senior",
+          "hora": "11:00",
+          "completada": false
+        },
+        {
+          "id": 16,
+          "nombre": "Demo a stakeholders",
+          "hora": "14:30",
+          "completada": true
+        },
+        {
+          "id": 17,
+          "nombre": "Escribir tests unitarios",
+          "hora": "16:00",
+          "completada": false
+        }
+      ]
+    },
+    {
+      "dia": "Viernes",
+      "fecha": "2024-12-06",
+      "tareas": [
+        {
+          "id": 18,
+          "nombre": "Retrospectiva del sprint",
+          "hora": "09:00",
+          "completada": false
+        },
+        {
+          "id": 19,
+          "nombre": "Deploy a producción",
+          "hora": "11:00",
+          "completada": false
+        },
+        {
+          "id": 20,
+          "nombre": "Limpieza de código legacy",
+          "hora": "14:00",
+          "completada": false
+        },
+        {
+          "id": 21,
+          "nombre": "Cerrar semana y planificar próxima",
+          "hora": "16:30",
+          "completada": false
+        }
+      ]
+    },
+    {
+      "dia": "Sábado",
+      "fecha": "2024-12-07",
+      "tareas": [
+        {
+          "id": 22,
+          "nombre": "Proyecto personal: aprender Rust",
+          "hora": "10:00",
+          "completada": false
+        },
+        {
+          "id": 23,
+          "nombre": "Lectura técnica",
+          "hora": "14:00",
+          "completada": true
+        },
+        {
+          "id": 24,
+          "nombre": "Ejercicio / deporte",
+          "hora": "17:00",
+          "completada": false
+        }
+      ]
+    },
+    {
+      "dia": "Domingo",
+      "fecha": "2024-12-08",
+      "tareas": [
+        {
+          "id": 25,
+          "nombre": "Descanso y recuperación",
+          "hora": "Todo el día",
+          "completada": true
+        },
+        {
+          "id": 26,
+          "nombre": "Preparar comidas de la semana",
+          "hora": "11:00",
+          "completada": false
+        },
+        {
+          "id": 27,
+          "nombre": "Organizar escritorio y archivos",
+          "hora": "15:00",
+          "completada": false
+        }
+      ]
+    }
+  ]
+}
