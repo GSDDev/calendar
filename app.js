@@ -49,6 +49,39 @@ function saveTaskStatesToCookie(states) {
     setCookie(COOKIE_NAME, JSON.stringify(states));
 }
 
+// Formatear fecha: de "2024-12-02" a "Lun 2 Dic"
+function formatDate(fechaStr) {
+    const date = new Date(fechaStr + 'T00:00:00');
+    const dias = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    return `${dias[date.getDay()]} ${date.getDate()} ${meses[date.getMonth()]}`;
+}
+
+// Convertir hora del servidor (UTC-4) a otras zonas horarias
+function convertTimeZones(serverTime) {
+    // serverTime formato: "13:30"
+    const [hours, minutes] = serverTime.split(':').map(Number);
+    
+    // Crear fecha base en UTC-4 (servidor)
+    const serverDate = new Date();
+    serverDate.setUTCHours(hours + 4, minutes, 0, 0); // UTC-4 = UTC+4 offset
+    
+    // España (UTC+1 en invierno, UTC+2 en verano) - asumimos UTC+1 estándar
+    const spainDate = new Date(serverDate.getTime() + (5 * 60 * 60 * 1000)); // UTC-4 a UTC+1 = +5 horas
+    // Chile (UTC-3 en invierno, UTC-4 en verano) - asumimos UTC-3 estándar  
+    const chileDate = new Date(serverDate.getTime() + (1 * 60 * 60 * 1000)); // UTC-4 a UTC-3 = +1 hora
+    
+    const formatTime = (date) => {
+        return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' });
+    };
+    
+    return {
+        servidor: serverTime,
+        españa: formatTime(spainDate),
+        chile: formatTime(chileDate)
+    };
+}
+
 // Cargar datos JSON
 async function loadCalendarData() {
     try {
@@ -73,7 +106,7 @@ function renderCalendar() {
 
     calendarData.semana.forEach((diaObj, index) => {
         const card = document.createElement('div');
-        card.className = `day-card ${index === 0 ? 'today' : ''}`;
+        card.className = `day-card`;
 
         // Contar tareas completadas en este día (desde cookie)
         let completedTasks = 0;
@@ -86,9 +119,9 @@ function renderCalendar() {
             <div class="day-header">
                 <div>
                     <h2 class="day-title">${diaObj.dia}</h2>
-                    <span class="day-date">${diaObj.fecha}</span>
+                    <span class="day-date">${formatDate(diaObj.fecha)}</span>
                 </div>
-                <span style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono);">${completedTasks}/${totalTasks}</span>
+                <span class="task-counter">${completedTasks}/${totalTasks}</span>
             </div>
             <div class="tasks-list" id="taskList-${index}">
                 ${diaObj.tareas.length === 0 ? `
@@ -103,6 +136,7 @@ function renderCalendar() {
         
         diaObj.tareas.forEach(tarea => {
             const isCompleted = savedStates[tarea.id] === true;
+            const timeZones = convertTimeZones(tarea.hora);
             const taskItem = document.createElement('div');
             taskItem.className = `task-item ${isCompleted ? 'completed' : ''}`;
             taskItem.dataset.id = tarea.id;
@@ -116,12 +150,26 @@ function renderCalendar() {
                 <div class="task-content">
                     <span class="task-name">${tarea.nombre}</span>
                     <div class="task-meta">
-                        <span class="task-time">
+                        <span class="task-time servidor" title="Horario Servidor (UTC-4)">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <circle cx="12" cy="12" r="10"></circle>
                                 <polyline points="12 6 12 12 16 14"></polyline>
                             </svg>
-                            ${tarea.hora}
+                            <span class="time-label">Serv:</span> ${timeZones.servidor}
+                        </span>
+                        <span class="task-time españa" title="Horario España (UTC+1)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                            <span class="time-label">Esp:</span> ${timeZones.españa}
+                        </span>
+                        <span class="task-time chile" title="Horario Chile (UTC-3)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                            <span class="time-label">Chi:</span> ${timeZones.chile}
                         </span>
                     </div>
                 </div>
@@ -158,6 +206,15 @@ function toggleTask(taskId) {
     
     const estadoStr = newState ? 'completada ✅' : 'pendiente';
     showToast(`Evento "${tareaNombre}" marcado como ${estadoStr}`, 'success');
+}
+
+// Limpiar todas las marcas (botón refresh)
+function clearAllMarks() {
+    // Borrar la cookie
+    document.cookie = `${COOKIE_NAME}=;expires=Thu, 01 Jan 1970 00:00:00 UTC;path=/;SameSite=Lax`;
+    renderCalendar();
+    updateStats();
+    showToast('Todas las marcas han sido eliminadas', 'success');
 }
 
 // Actualizar estadísticas globales
@@ -202,9 +259,9 @@ function showToast(message, type = 'success') {
     }, 3000);
 }
 
-// Botón de actualización
+// Botón de limpiar marcas
 refreshBtn.addEventListener('click', () => {
-    loadCalendarData();
+    clearAllMarks();
 });
 
 // Inicializar al cargar la página
