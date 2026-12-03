@@ -59,26 +59,27 @@ function formatDate(fechaStr) {
 
 // Convertir hora del servidor (UTC-4) a otras zonas horarias
 function convertTimeZones(serverTime) {
-    // serverTime formato: "13:30"
+    // serverTime formato: "13:30" (hora en UTC-4)
     const [hours, minutes] = serverTime.split(':').map(Number);
     
-    // Crear fecha base en UTC-4 (servidor)
-    const serverDate = new Date();
-    serverDate.setUTCHours(hours + 4, minutes, 0, 0); // UTC-4 = UTC+4 offset
+    // Convertir sumando/restando horas directamente (más simple y correcto)
+    // Servidor: UTC-4 (hora original)
+    // España: UTC+1 = UTC-4 + 5 horas
+    // Chile: UTC-3 = UTC-4 + 1 hora
     
-    // España (UTC+1 en invierno, UTC+2 en verano) - asumimos UTC+1 estándar
-    const spainDate = new Date(serverDate.getTime() + (5 * 60 * 60 * 1000)); // UTC-4 a UTC+1 = +5 horas
-    // Chile (UTC-3 en invierno, UTC-4 en verano) - asumimos UTC-3 estándar  
-    const chileDate = new Date(serverDate.getTime() + (1 * 60 * 60 * 1000)); // UTC-4 a UTC-3 = +1 hora
-    
-    const formatTime = (date) => {
-        return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' });
+    const addHours = (h, m, offset) => {
+        let totalMinutes = h * 60 + m + offset * 60;
+        // Normalizar a 24h
+        totalMinutes = ((totalMinutes % (24 * 60)) + (24 * 60)) % (24 * 60);
+        const newH = Math.floor(totalMinutes / 60);
+        const newM = totalMinutes % 60;
+        return `${String(newH).padStart(2, '0')}:${String(newM).padStart(2, '0')}`;
     };
     
     return {
         servidor: serverTime,
-        españa: formatTime(spainDate),
-        chile: formatTime(chileDate)
+        españa: addHours(hours, minutes, 5),   // UTC-4 → UTC+1 = +5h
+        chile: addHours(hours, minutes, 1)     // UTC-4 → UTC-3 = +1h
     };
 }
 
