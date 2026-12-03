@@ -66,6 +66,7 @@ function convertTimeZones(serverTime) {
     // Servidor: UTC-4 (hora original)
     // España: UTC+1 = UTC-4 + 5 horas
     // Chile: UTC-3 = UTC-4 + 1 hora
+    // México: UTC-6 = UTC-4 - 2 horas
     
     const addHours = (h, m, offset) => {
         let totalMinutes = h * 60 + m + offset * 60;
@@ -79,7 +80,8 @@ function convertTimeZones(serverTime) {
     return {
         servidor: serverTime,
         españa: addHours(hours, minutes, 5),   // UTC-4 → UTC+1 = +5h
-        chile: addHours(hours, minutes, 1)     // UTC-4 → UTC-3 = +1h
+        chile: addHours(hours, minutes, 1),    // UTC-4 → UTC-3 = +1h
+        mexico: addHours(hours, minutes, -2)   // UTC-4 → UTC-6 = -2h
     };
 }
 
@@ -171,6 +173,13 @@ function renderCalendar() {
                                 <polyline points="12 6 12 12 16 14"></polyline>
                             </svg>
                             <span class="time-label">Chi:</span> ${timeZones.chile}
+                        </span>
+                        <span class="task-time mexico" title="Horario México (UTC-6)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                            <span class="time-label">Mex:</span> ${timeZones.mexico}
                         </span>
                     </div>
                 </div>
