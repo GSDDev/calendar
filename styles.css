@@ -431,6 +431,35 @@ body {
     border: 1px solid var(--border-color);
 }
 
+/* Discord Link */
+.discord-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-main);
+    text-decoration: none;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(88, 101, 242, 0.15) 0%, rgba(88, 101, 242, 0.05) 100%);
+    border: 1px solid rgba(88, 101, 242, 0.3);
+    transition: var(--transition);
+    font-weight: 500;
+}
+
+.discord-link:hover {
+    background: linear-gradient(135deg, rgba(88, 101, 242, 0.25) 0%, rgba(88, 101, 242, 0.1) 100%);
+    border-color: rgba(88, 101, 242, 0.5);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px -2px rgba(88, 101, 242, 0.3);
+    color: #fff;
+}
+
+.discord-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
 /* Toast Notification */
 .toast-container {
     position: fixed;

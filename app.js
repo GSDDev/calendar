@@ -10,16 +10,44 @@ const progressBarEl = document.getElementById('progressBar');
 const refreshBtn = document.getElementById('refreshBtn');
 const toastContainer = document.getElementById('toastContainer');
 
-// Referencias de panadería/panes para las tareas o estados (Panes del mundo y tipos)
-const breadTypes = [
-    { icon: '🥖', name: 'Baguette', desc: 'Crujiente y dorada' },
-    { icon: '🍞', name: 'Hogaza de Masa Madre', desc: 'Fermentación lenta' },
-    { icon: '🥐', name: 'Croissant de Mantequilla', desc: 'Hojaldre tierno' },
-    { icon: '🥨', name: 'Pretzel Salado', desc: 'Estilo tradicional' },
-    { icon: '🥯', name: 'Bagel Rústico', desc: 'Consistente y sabroso' },
-    { icon: '🍞', name: 'Pan de Centeno', desc: 'Nutritivo y denso' },
-    { icon: '🥖', name: 'Ciabatta Italiana', desc: 'Alveolado perfecto' }
-];
+// Nombre de la cookie para guardar el estado de las tareas
+const COOKIE_NAME = 'calendario_panes_tasks';
+
+// Funciones de manejo de cookies
+function setCookie(name, value, days = 365) {
+    const expires = new Date();
+    expires.setTime(expires.getTime() + (days * 24 * 60 * 60 * 1000));
+    document.cookie = `${name}=${encodeURIComponent(value)};expires=${expires.toUTCString()};path=/;SameSite=Lax`;
+}
+
+function getCookie(name) {
+    const nameEQ = `${name}=`;
+    const cookies = document.cookie.split(';');
+    for (let cookie of cookies) {
+        cookie = cookie.trim();
+        if (cookie.indexOf(nameEQ) === 0) {
+            return decodeURIComponent(cookie.substring(nameEQ.length));
+        }
+    }
+    return null;
+}
+
+function loadTaskStatesFromCookie() {
+    const cookieValue = getCookie(COOKIE_NAME);
+    if (cookieValue) {
+        try {
+            return JSON.parse(cookieValue);
+        } catch (e) {
+            console.warn('Error parseando cookie de tareas:', e);
+            return {};
+        }
+    }
+    return {};
+}
+
+function saveTaskStatesToCookie(states) {
+    setCookie(COOKIE_NAME, JSON.stringify(states));
+}
 
 // Cargar datos JSON
 async function loadCalendarData() {
@@ -29,7 +57,7 @@ async function loadCalendarData() {
         calendarData = await response.json();
         renderCalendar();
         updateStats();
-        showToast('¡Calendario y panadería cargados con éxito!', 'success');
+        showToast('¡Calendario de los Panes cargado con éxito!', 'success');
     } catch (error) {
         console.error('Error cargando datos:', error);
         showToast('Error al cargar data.json', 'error');
@@ -40,13 +68,18 @@ async function loadCalendarData() {
 function renderCalendar() {
     calendarGrid.innerHTML = '';
 
+    // Cargar estados guardados en cookie
+    const savedStates = loadTaskStatesFromCookie();
+
     calendarData.semana.forEach((diaObj, index) => {
-        const bread = breadTypes[index % breadTypes.length];
         const card = document.createElement('div');
         card.className = `day-card ${index === 0 ? 'today' : ''}`;
 
-        // Contar tareas completadas en este día
-        const completedTasks = diaObj.tareas.filter(t => t.completada).length;
+        // Contar tareas completadas en este día (desde cookie)
+        let completedTasks = 0;
+        diaObj.tareas.forEach(tarea => {
+            if (savedStates[tarea.id]) completedTasks++;
+        });
         const totalTasks = diaObj.tareas.length;
 
         card.innerHTML = `
@@ -55,15 +88,12 @@ function renderCalendar() {
                     <h2 class="day-title">${diaObj.dia}</h2>
                     <span class="day-date">${diaObj.fecha}</span>
                 </div>
-                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
-                    <span class="day-badge" title="${bread.desc}">${bread.icon} ${bread.name}</span>
-                    <span style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono);">${completedTasks}/${totalTasks}</span>
-                </div>
+                <span style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono);">${completedTasks}/${totalTasks}</span>
             </div>
             <div class="tasks-list" id="taskList-${index}">
                 ${diaObj.tareas.length === 0 ? `
                     <div class="empty-tasks">
-                        <span>Sin tareas programadas</span>
+                        <span>Sin eventos programados</span>
                     </div>
                 ` : ''}
             </div>
@@ -72,8 +102,9 @@ function renderCalendar() {
         const taskListEl = card.querySelector(`#taskList-${index}`);
         
         diaObj.tareas.forEach(tarea => {
+            const isCompleted = savedStates[tarea.id] === true;
             const taskItem = document.createElement('div');
-            taskItem.className = `task-item ${tarea.completada ? 'completed' : ''}`;
+            taskItem.className = `task-item ${isCompleted ? 'completed' : ''}`;
             taskItem.dataset.id = tarea.id;
 
             taskItem.innerHTML = `
@@ -106,34 +137,39 @@ function renderCalendar() {
 
 // Marcar / desmarcar tarea
 function toggleTask(taskId) {
-    let tareaEncontrada = null;
+    const savedStates = loadTaskStatesFromCookie();
+    const newState = !savedStates[taskId];
     
+    savedStates[taskId] = newState;
+    saveTaskStatesToCookie(savedStates);
+    
+    renderCalendar();
+    updateStats();
+    
+    // Encontrar el nombre de la tarea para el toast
+    let tareaNombre = '';
     calendarData.semana.forEach(dia => {
         dia.tareas.forEach(tarea => {
             if (tarea.id === taskId) {
-                tarea.completada = !tarea.completada;
-                tareaEncontrada = tarea;
+                tareaNombre = tarea.nombre;
             }
         });
     });
-
-    if (tareaEncontrada) {
-        renderCalendar();
-        updateStats();
-        const estadoStr = tareaEncontrada.completada ? 'completada 🥖' : 'pendiente';
-        showToast(`Tarea "${tareaEncontrada.nombre}" marcada como ${estadoStr}`, 'success');
-    }
+    
+    const estadoStr = newState ? 'completada ✅' : 'pendiente';
+    showToast(`Evento "${tareaNombre}" marcado como ${estadoStr}`, 'success');
 }
 
 // Actualizar estadísticas globales
 function updateStats() {
+    const savedStates = loadTaskStatesFromCookie();
     let total = 0;
     let completed = 0;
 
     calendarData.semana.forEach(dia => {
         dia.tareas.forEach(tarea => {
             total++;
-            if (tarea.completada) completed++;
+            if (savedStates[tarea.id]) completed++;
         });
     });
 
