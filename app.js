@@ -1,5 +1,6 @@
 // Estado global de la aplicación
 let calendarData = { semana: [] };
+let use12HourFormat = false; // false = 24h, true = 12h
 
 // Referencias DOM
 const calendarGrid = document.getElementById('calendarGrid');
@@ -8,10 +9,13 @@ const pendingCountEl = document.getElementById('pendingCount');
 const progressPercentEl = document.getElementById('progressPercent');
 const progressBarEl = document.getElementById('progressBar');
 const refreshBtn = document.getElementById('refreshBtn');
+const timeFormatBtn = document.getElementById('timeFormatBtn');
+const timeFormatLabel = document.getElementById('timeFormatLabel');
 const toastContainer = document.getElementById('toastContainer');
 
 // Nombre de la cookie para guardar el estado de las tareas
 const COOKIE_NAME = 'calendario_panes_tasks';
+const COOKIE_TIMEFORMAT = 'calendario_panes_timeformat';
 
 // Funciones de manejo de cookies
 function setCookie(name, value, days = 365) {
@@ -49,6 +53,38 @@ function saveTaskStatesToCookie(states) {
     setCookie(COOKIE_NAME, JSON.stringify(states));
 }
 
+// Cargar preferencia de formato de hora desde cookie
+function loadTimeFormatPreference() {
+    const cookieValue = getCookie(COOKIE_TIMEFORMAT);
+    if (cookieValue !== null) {
+        use12HourFormat = cookieValue === 'true';
+    }
+    updateTimeFormatButton();
+}
+
+// Guardar preferencia de formato de hora en cookie
+function saveTimeFormatPreference() {
+    setCookie(COOKIE_TIMEFORMAT, use12HourFormat.toString());
+}
+
+// Actualizar texto del botón de formato
+function updateTimeFormatButton() {
+    if (timeFormatLabel) {
+        timeFormatLabel.textContent = use12HourFormat ? '24h' : '12h';
+    }
+    if (timeFormatBtn) {
+        timeFormatBtn.title = use12HourFormat ? 'Cambiar a formato 24h' : 'Cambiar a formato 12h (AM/PM)';
+    }
+}
+
+// Formatear hora a 12h con AM/PM
+function formatTime12h(time24) {
+    const [hours, minutes] = time24.split(':').map(Number);
+    const period = hours >= 12 ? 'PM' : 'AM';
+    const hours12 = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
+    return `${String(hours12).padStart(2, '0')}:${String(minutes).padStart(2, '0')} ${period}`;
+}
+
 // Formatear fecha: de "2024-12-02" a "Lun 2 Dic"
 function formatDate(fechaStr) {
     const date = new Date(fechaStr + 'T00:00:00');
@@ -64,9 +100,10 @@ function convertTimeZones(serverTime) {
     
     // Convertir sumando/restando horas directamente (más simple y correcto)
     // Servidor: UTC-4 (hora original)
-    // España: UTC+1 = UTC-4 + 5 horas
-    // Chile: UTC-3 = UTC-4 + 1 hora
+    // Panamá: UTC-5 = UTC-4 - 1 hora
     // México: UTC-6 = UTC-4 - 2 horas
+    // Chile: UTC-3 = UTC-4 + 1 hora
+    // España: UTC+1 = UTC-4 + 5 horas
     
     const addHours = (h, m, offset) => {
         let totalMinutes = h * 60 + m + offset * 60;
@@ -74,14 +111,18 @@ function convertTimeZones(serverTime) {
         totalMinutes = ((totalMinutes % (24 * 60)) + (24 * 60)) % (24 * 60);
         const newH = Math.floor(totalMinutes / 60);
         const newM = totalMinutes % 60;
-        return `${String(newH).padStart(2, '0')}:${String(newM).padStart(2, '0')}`;
+        const time24 = `${String(newH).padStart(2, '0')}:${String(newM).padStart(2, '0')}`;
+        
+        // Aplicar formato 12h si está activado
+        return use12HourFormat ? formatTime12h(time24) : time24;
     };
     
     return {
-        servidor: serverTime,
-        españa: addHours(hours, minutes, 5),   // UTC-4 → UTC+1 = +5h
-        chile: addHours(hours, minutes, 1),    // UTC-4 → UTC-3 = +1h
-        mexico: addHours(hours, minutes, -2)   // UTC-4 → UTC-6 = -2h
+        servidor: addHours(hours, minutes, 0),  // UTC-4 (Servidor)
+        panama: addHours(hours, minutes, -1),   // UTC-4 → UTC-5 = -1h
+        mexico: addHours(hours, minutes, -2),   // UTC-4 → UTC-6 = -2h
+        chile: addHours(hours, minutes, 1),     // UTC-4 → UTC-3 = +1h
+        españa: addHours(hours, minutes, 5)     // UTC-4 → UTC+1 = +5h
     };
 }
 
@@ -205,12 +246,19 @@ function renderCalendar() {
                             </svg>
                             <span class="time-label">Serv:</span> ${timeZones.servidor}
                         </span>
-                        <span class="task-time españa" title="Horario España (UTC+1)">
+                        <span class="task-time panama" title="Horario Panamá (UTC-5)">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <circle cx="12" cy="12" r="10"></circle>
                                 <polyline points="12 6 12 12 16 14"></polyline>
                             </svg>
-                            <span class="time-label">Esp:</span> ${timeZones.españa}
+                            <span class="time-label">Pan:</span> ${timeZones.panama}
+                        </span>
+                        <span class="task-time mexico" title="Horario México (UTC-6)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                            <span class="time-label">Mex:</span> ${timeZones.mexico}
                         </span>
                         <span class="task-time chile" title="Horario Chile (UTC-3)">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -219,12 +267,12 @@ function renderCalendar() {
                             </svg>
                             <span class="time-label">Chi:</span> ${timeZones.chile}
                         </span>
-                        <span class="task-time mexico" title="Horario México (UTC-6)">
+                        <span class="task-time españa" title="Horario España (UTC+1)">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <circle cx="12" cy="12" r="10"></circle>
                                 <polyline points="12 6 12 12 16 14"></polyline>
                             </svg>
-                            <span class="time-label">Mex:</span> ${timeZones.mexico}
+                            <span class="time-label">Esp:</span> ${timeZones.españa}
                         </span>
                     </div>
                 </div>
@@ -319,7 +367,17 @@ refreshBtn.addEventListener('click', () => {
     clearAllMarks();
 });
 
+// Botón de cambiar formato de hora (12h/24h)
+timeFormatBtn.addEventListener('click', () => {
+    use12HourFormat = !use12HourFormat;
+    saveTimeFormatPreference();
+    updateTimeFormatButton();
+    renderCalendar(); // Re-render para actualizar todas las horas
+    showToast(`Formato cambiado a ${use12HourFormat ? '12h (AM/PM)' : '24h'}`, 'success');
+});
+
 // Inicializar al cargar la página
 document.addEventListener('DOMContentLoaded', () => {
+    loadTimeFormatPreference();
     loadCalendarData();
 });
