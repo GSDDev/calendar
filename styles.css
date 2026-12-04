@@ -217,6 +217,13 @@ body {
     height: 20px;
 }
 
+/* Discord Links Container */
+.discord-links {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
 /* Discord Link in Header */
 .discord-link {
     display: flex;
@@ -681,6 +688,11 @@ body {
     
     .header-right {
         flex-wrap: wrap;
+    }
+    
+    .discord-links {
+        flex-wrap: wrap;
+        justify-content: center;
     }
     
     .discord-link span {
