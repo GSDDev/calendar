@@ -85,12 +85,57 @@ function convertTimeZones(serverTime) {
     };
 }
 
-// Cargar datos JSON
+// Calcular fechas de la semana actual (Lunes a Domingo)
+function getCurrentWeekDates() {
+    const today = new Date();
+    const currentDay = today.getDay(); // 0=Dom, 1=Lun, ..., 6=Sáb
+    const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay; // Días hasta el lunes actual
+    
+    const monday = new Date(today);
+    monday.setDate(today.getDate() + diffToMonday);
+    monday.setHours(0, 0, 0, 0);
+    
+    const dates = [];
+    const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    const dias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+    
+    for (let i = 0; i < 7; i++) {
+        const date = new Date(monday);
+        date.setDate(monday.getDate() + i);
+        dates.push({
+            iso: date.toISOString().split('T')[0], // "2026-12-07"
+            display: `${dias[i]} ${date.getDate()} ${meses[date.getMonth()]}`, // "Lun 7 Dic"
+            dayName: dias[i]
+        });
+    }
+    return dates;
+}
+
+// Cargar datos JSON y actualizar fechas a la semana actual
 async function loadCalendarData() {
     try {
         const response = await fetch('data.json');
         if (!response.ok) throw new Error('No se pudo cargar el archivo data.json');
         calendarData = await response.json();
+        
+        // Reemplazar fechas hardcodeadas con la semana actual
+        const currentWeek = getCurrentWeekDates();
+        calendarData.semana.forEach((diaObj, index) => {
+            if (currentWeek[index]) {
+                diaObj.fecha = currentWeek[index].iso;        // Para formatDate()
+                diaObj.fechaDisplay = currentWeek[index].display; // Formato ya listo "Lun 7 Dic"
+                diaObj.dia = currentWeek[index].dayName;      // Nombre del día actualizado
+            }
+        });
+        
+        // Actualizar indicador de semana en el header
+        const weekIndicator = document.getElementById('weekIndicator');
+        if (weekIndicator && currentWeek.length >= 7) {
+            const start = currentWeek[0].display; // "Lun 7 Dic"
+            const end = currentWeek[6].display;   // "Dom 13 Dic"
+            weekIndicator.textContent = `Semana del ${start.split(' ')[1]} al ${end.split(' ')[1]} de ${end.split(' ')[2]}`;
+        }
+        
         renderCalendar();
         updateStats();
         showToast('¡Calendario de los Panes cargado con éxito!', 'success');
@@ -122,7 +167,7 @@ function renderCalendar() {
             <div class="day-header">
                 <div>
                     <h2 class="day-title">${diaObj.dia}</h2>
-                    <span class="day-date">${formatDate(diaObj.fecha)}</span>
+                    <span class="day-date">${diaObj.fechaDisplay || formatDate(diaObj.fecha)}</span>
                 </div>
                 <span class="task-counter">${completedTasks}/${totalTasks}</span>
             </div>
